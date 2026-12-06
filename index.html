@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESL 英文練習室</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f5ec;color:#183c32;font:17px/1.5 system-ui,sans-serif}
+main{max-width:840px;margin:auto;padding:clamp(24px,6vw,68px) 20px}
+h1{margin:0 0 24px;font-size:clamp(32px,7vw,53px);letter-spacing:-.045em}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+a{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;min-height:185px;padding:24px;border-radius:20px;text-decoration:none;background:#175443;color:white}
+a:nth-child(2){background:#f3ce68;color:#342c16}
+a:hover{transform:translateY(-2px)}a:focus-visible{outline:4px solid #356ab4;outline-offset:3px}
+strong{font:700 clamp(24px,5vw,34px) Georgia,serif}
+small{font-size:15px}span{font-weight:650}h2{font-size:18px;margin:32px 0 10px}
+ul{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:0}
+li{padding:10px 18px;border:1px solid #b8c4b8;border-radius:12px;background:white}
+@media(max-width:510px){.grid{grid-template-columns:1fr}a{min-height:145px}}
+</style>
+<main><h1>ESL 英文練習室</h1>
+<nav class="grid" aria-label="選擇英文練習">
+<a href="./word-adventure.html"><strong>Weekly 複習</strong><small>按週選擇單字</small><span>選擇週次 →</span></a>
+<a href="./spelling-bee-island.html"><strong>Spelling Bee</strong><small>每四頁一關，共 600 詞</small><span>選擇關卡 →</span></a>
+</nav>
+<h2>尚未開放</h2><ul><li lang="en">Reading</li><li lang="en">Phonics</li><li lang="en">Grammar</li></ul>
+</main></html>
