@@ -6,7 +6,68 @@ const app=document.querySelector('#app');let selected=[],queue=[],position=0,sta
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function button(text,fn,style=''){const b=document.createElement('button');b.textContent=text;b.className=style;b.onclick=fn;return b}
 function speak(word){if(!('speechSynthesis'in window)){alert('這個瀏覽器無法朗讀，可以看單字後自己念一次。');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(word);u.lang='en-US';u.rate=.8;u.onerror=()=>{const status=document.querySelector('#soundStatus');if(status)status.textContent='這次無法播放，請再試一次或自己朗讀。'};speechSynthesis.speak(u)}
-function home(){document.querySelector('#stars').textContent='';app.innerHTML='<h1>單字探險島</h1><p>找出意思、拼好字母、打開寶箱。<br>選一座島，帶回 15 顆寶石！</p><div class="hero">🏝️</div><div class="card"><h2>今天探索哪裡？</h2><div id="islands" class="list"></div><p class="small">每座島 5 個單字 × 3 關。答錯會稍後再練一次，沒有倒數計時。</p></div>';const names=['第一座島 · 單字 1–5','第二座島 · 單字 6–10','第三座島 · 單字 11–15'];names.forEach((n,i)=>{const b=button(n+'　→',()=>start(words.slice(i*5,i*5+5)),'wide');document.querySelector('#islands').append(b)});app.append(button('📖 先看本週單字',study,'wide'),button('回到選週',menu,'wide'));}
+function home(){document.querySelector('#stars').textContent='';app.innerHTML='<h1>單字探險島</h1><p>找出意思、拼好字母、打開寶箱。<br>選一座島，帶回 15 顆寶石！</p><div class="hero">🏝️</div><div class="card"><h2>今天探索哪裡？</h2><div id="islands" class="list"></div><p class="small">每座島 5 個單字 × 3 關。答錯會稍後再練一次，沒有倒數計時。</p></div>';const names=['第一座島 · 單字 1–5','第二座島 · 單字 6–10','第三座島 · 單字 11–15'];names.forEach((n,i)=>{const b=button(n+'　→',()=>start(words.slice(i*5,i*5+5)),'wide');document.querySelector('#islands').append(b)});app.append(button('🎧 本週依序聽寫',dictation,'wide primary'),button('📖 先看本週單字',study,'wide'),button('回到選週',menu,'wide'));}
+let dictationVoice = '';
+function dictation() {
+  heading(current);
+  title('本週依序聽寫');
+  const audio = window.speechSynthesis;
+  let index = -1;
+  app.insertAdjacentHTML('beforeend', '<section class="card"><p>準備紙和筆。聽單字、寫下來，再按「下一個」。</p><label>朗讀聲音 <select id="voices" style="max-width:100%;font:inherit"></select></label><h2 id="progress" aria-live="polite"></h2><div id="controls"></div><p id="soundStatus" role="status"></p></section>');
+  const select = app.querySelector('#voices');
+  const progress = app.querySelector('#progress');
+  const status = app.querySelector('#soundStatus');
+  function refreshVoices() {
+    const voices = audio ? audio.getVoices().filter(v => /^en(?:[-_]|$)/i.test(v.lang)) : [];
+    select.replaceChildren(new Option('系統預設英文', ''));
+    voices.forEach(v => select.add(new Option(v.name + ' (' + v.lang + ')', v.voiceURI)));
+    if (voices.some(v => v.voiceURI === dictationVoice)) select.value = dictationVoice;
+  }
+  function play() {
+    if (!audio || typeof SpeechSynthesisUtterance === 'undefined') {
+      status.textContent = '這個瀏覽器無法朗讀，請用 Safari 或 Chrome 開啟。';
+      return;
+    }
+    audio.cancel();
+    const utterance = new SpeechSynthesisUtterance(words[index][0]);
+    const voice = audio.getVoices().find(v => v.voiceURI === select.value);
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice ? voice.lang : 'en-US';
+    utterance.rate = 0.8;
+    status.textContent = '';
+    utterance.onerror = event => {
+      if (!['canceled','interrupted'].includes(event.error)) status.textContent = '無法播放，請換個聲音或按「再聽一次」。';
+    };
+    audio.speak(utterance);
+  }
+  function leave() {
+    if (audio) {
+      audio.removeEventListener('voiceschanged', refreshVoices);
+      audio.cancel();
+    }
+  }
+  refreshVoices();
+  if (audio) audio.addEventListener('voiceschanged', refreshVoices);
+  select.onchange = () => { dictationVoice = select.value; if (index >= 0) play(); };
+  const replay = button('再聽一次', play, 'wide');
+  replay.disabled = true;
+  progress.textContent = '共 ' + words.length + ' 個單字';
+  const advance = button('開始聽寫', () => {
+    index++;
+    if (index === words.length) {
+      leave();
+      study();
+      app.querySelector('h1').textContent = '聽寫完成！核對答案';
+      return;
+    }
+    replay.disabled = false;
+    progress.textContent = '第 ' + (index + 1) + ' 個 ／ 共 ' + words.length + ' 個';
+    advance.textContent = index === words.length - 1 ? '完成，核對答案' : '下一個 →';
+    play();
+  }, 'wide primary');
+  app.querySelector('#controls').append(advance, replay);
+  app.append(button('回到本週', () => { leave(); home(); }, 'wide'));
+}
 function study(){app.innerHTML='<h1>探險手冊</h1><p>念一次英文，再想一次意思。</p><div class="list" id="vocab"></div>';words.forEach(w=>{const e=document.createElement('div');e.className='entry';e.append(button('🔊',()=>speak(w[0])));const name=document.createElement('strong');name.textContent=w[0];e.append(name,document.createElement('br'),document.createTextNode(w[1]));document.querySelector('#vocab').append(e)});app.append(button('回到島嶼',home,'wide primary'))}
 function start(group){selected=group;stage=0;position=0;gems=0;mistakes=new Set();queue=shuffle(group).map(w=>({w,retry:false}));render()}
 function render(){locked=false;hinted=false;picked=[];const item=queue[position];const w=item.w;document.querySelector('#stars').textContent='💎 '+gems;app.innerHTML='<div class="row" style="margin-top:24px"><span class="pill">'+['🔑 找意思','🧩 拼字橋','💎 寶箱密碼'][stage]+'</span><span class="small">'+(position+1)+' / '+queue.length+(item.retry?' · 再練一次':'')+'</span></div><div class="bar"><div style="width:'+Math.round(position/queue.length*100)+'%"></div></div><section class="card"><p class="small" id="instruction"></p><div class="hero">'+w[2]+'</div><div class="prompt" id="prompt"></div><div id="task"></div><div id="feedback" aria-live="polite"></div><p class="small" id="soundStatus" role="status"></p></section>';document.querySelector('#instruction').textContent=['選出中文對應的英文。','按順序點字母，組成英文。','看中文，自己輸入英文。'][stage];document.querySelector('#prompt').textContent=w[1];const task=document.querySelector('#task');if(stage===0){const choices=shuffle([w,...shuffle(words.filter(x=>x!==w)).slice(0,3)]);task.className='grid';choices.forEach(choice=>task.append(button(choice[0],()=>check(choice[0]))))}else if(stage===1){letters=shuffle([...w[0]].map((c,id)=>({c,id})));task.innerHTML='<div class="answer" id="assembled" aria-label="已選字母">點下面的字母</div><div class="tiles" id="tiles"></div><div class="row" id="controls"></div>';letters.forEach((l,i)=>{const b=button(l.c===' '?'空格':l.c,()=>{if(locked)return;picked.push(i);b.disabled=true;updateLetters()});b.id='letter-'+i;document.querySelector('#tiles').append(b)});document.querySelector('#controls').append(button('退一格',()=>{if(locked||!picked.length)return;document.querySelector('#letter-'+picked.pop()).disabled=false;updateLetters()}),button('檢查答案',()=>check(picked.map(i=>letters[i].c).join('')),'primary'))}else{task.innerHTML='<form id="spelling"><input id="typed" aria-label="輸入英文單字" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="輸入英文"><button class="wide primary" type="submit">打開寶箱</button></form>';document.querySelector('#spelling').onsubmit=e=>{e.preventDefault();check(document.querySelector('#typed').value)}}const extras=document.createElement('div');extras.className='row';extras.style.marginTop='20px';extras.append(button('🔊 聽發音',()=>speak(w[0])),button('給我提示',()=>{if(locked)return;hinted=true;document.querySelector('#feedback').textContent='開頭是 '+w[0][0]+'，共有 '+w[0].length+' 個字母。'}));task.parentElement.append(extras);app.append(button('回到島嶼',()=>{if(confirm('離開這次探險？這一輪的進度會重新開始。'))home()},'wide'))}
